@@ -1,13 +1,34 @@
-# Расширение VS Code «REST Client»
+# Расширение VS Code «REST Client». Ключи вставь из вывода npm run key
+@readerKey = nt_вставь_ключ_только_на_чтение
+@writerKey = nt_вставь_ключ_с_правом_записи
 
-### Сервер жив?
+### Открытый маршрут
 GET http://localhost:3000/health
 
-### Заметки
+### Без ключа → 401
 GET http://localhost:3000/notes
 
-### Новая заметка
+### С ключом → 200
+GET http://localhost:3000/notes
+X-API-Key: {{readerKey}}
+
+### Ключ только на чтение пытается писать → 403
 POST http://localhost:3000/notes
+X-API-Key: {{readerKey}}
 Content-Type: application/json
 
 { "text": "Привет из сервиса" }
+
+### Ключ с правом записи → 201
+POST http://localhost:3000/notes
+X-API-Key: {{writerKey}}
+Content-Type: application/json
+
+{ "text": "Привет из сервиса" }
+
+### Админка без логина → 401 + WWW-Authenticate
+GET http://localhost:3000/admin/stats
+
+### Админка с логином → 200
+GET http://localhost:3000/admin/stats
+Authorization: Basic admin:change-me-to-a-long-random-password

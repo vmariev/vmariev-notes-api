@@ -6,3 +6,8 @@ export function send(res, status, data, headers = {}) {
   })
   res.end(JSON.stringify(data))
 }
+
+// Отказ: 401 или 403 из проверки
+export function deny(res, { status, error, headers }) {
+  send(res, status, { error }, headers)
+}

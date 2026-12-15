@@ -2,13 +2,14 @@
   "name": "notes-api",
   "version": "1.0.0",
   "private": true,
-  "description": "Демо-проект серии «Авторизация в API на Node.js». Выпуск 1, стартовая точка: API без защиты",
+  "description": "Демо-проект серии «Авторизация в API на Node.js». Выпуск 1: API-ключи и Basic Auth. Без фреймворков и зависимостей",
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "dev": "node --watch src/server.js",
-    "start": "node src/server.js"
+    "dev": "node --watch --env-file=.env src/server.js",
+    "start": "node --env-file=.env src/server.js",
+    "key": "node scripts/create-key.js"
   }
 }
