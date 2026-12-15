@@ -97,11 +97,11 @@ fnm install 22
 Команда одна на всех системах (в Windows — в PowerShell или Git Bash):
 
 ```
-git clone --branch ep01-api-keys ССЫЛКА_НА_РЕПОЗИТОРИЙ notes-api
+git clone --branch ep01-api-keys https://github.com/vmariev/vmariev-notes-api.git notes-api
 cd notes-api
 ```
 
-Ветка `ep01-api-keys` — готовый код выпуска 1. Без Git: на странице репозитория выбери ветку `ep01-api-keys`, нажми **Code → Download ZIP** и распакуй архив.
+Ветка `ep01-api-keys` — готовый код выпуска 1. Без Git: открой [ветку `ep01-api-keys` на GitHub](https://github.com/vmariev/vmariev-notes-api/tree/ep01-api-keys), нажми **Code → Download ZIP** и распакуй архив.
 
 ## 3. Настроить и запустить
 
