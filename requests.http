@@ -1,0 +1,13 @@
+# Расширение VS Code «REST Client»
+
+### Сервер жив?
+GET http://localhost:3000/health
+
+### Заметки
+GET http://localhost:3000/notes
+
+### Новая заметка
+POST http://localhost:3000/notes
+Content-Type: application/json
+
+{ "text": "Привет из сервиса" }
