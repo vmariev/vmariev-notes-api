@@ -114,11 +114,12 @@ cd notes-api
 **Уже скачал выпуск 1?** Тогда в его папке:
 
 ```
+git restore data/keys.json
 git fetch
 git switch ep02-passwords
 ```
 
-Старый `.env` останется, но в нём нет перца: добавь его (шаг 3, пункт 1). Ключи выпуска 1 лежали в `data/keys.json`, а теперь живут в базе — выдай их заново (шаг 3, пункт 2).
+Первая команда возвращает `data/keys.json` к исходному виду. Если ты выдавал ключи в выпуске 1, файл изменён, и без этой команды `git switch` откажется переключать ветку. Сами ключи не пригодятся: в выпуске 2 они живут в базе, выдай их заново (шаг 3, пункт 2). Старый `.env` останется, но в нём нет перца — добавь его (шаг 3, пункт 1).
 
 ## 3. Настроить и запустить
 
@@ -323,6 +324,7 @@ git diff ep01-api-keys ep02-passwords
 | `TypeError [ERR_INVALID_ARG_TYPE] … Received undefined` при старте | В `.env` нет строки `ADMIN_USER=…` или `ADMIN_PASS=…` |
 | Windows: `npm.ps1 cannot be loaded because running scripts is disabled on this system` («выполнение сценариев отключено в этой системе») | Разреши локальные скрипты для своего пользователя: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. Или вызывай `npm.cmd` вместо `npm` |
 | `Error: listen EADDRINUSE: address already in use :::3000` | Порт 3000 занят — скорее всего, сервер уже запущен в другом окне: останови его `Ctrl+C`. Или поменяй порт в `src/config.js` (и в адресах в `requests.http`) |
+| `Your local changes to the following files would be overwritten by checkout: data/keys.json` при `git switch` | Это ключи выпуска 1, в выпуске 2 они не нужны: `git restore data/keys.json`, потом снова `git switch` |
 | `401 Invalid API key` для ключа из выпуска 1 | Ключи теперь в базе, а не в `data/keys.json` — выдай их заново: `npm run key` |
 | `409 Email already registered` | Этот email уже зарегистрирован — войди с ним или возьми другой |
 | `429 Too many attempts` при входе | Пять неудачных попыток за 15 минут. Подожди столько секунд, сколько в заголовке `Retry-After`, или перезапусти сервер: счётчик попыток живёт в памяти |
