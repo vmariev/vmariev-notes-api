@@ -1,0 +1,26 @@
+[
+  {
+    "email": "anna@example.com",
+    "hash": "scrypt$16384$8$5$EDtviWk25SWNOvD3TR4YDw==$XEuuOqgXmJm1fIFEb2DPYM6RakCnK2AYD6rO9dTMGVc="
+  },
+  {
+    "email": "boris@example.com",
+    "hash": "scrypt$16384$8$5$Xx0P8337FUAcjHoGM69C2g==$b021PFPtSdwVDWmJxORuXyWsjqME87oB6wu4dpduxYA="
+  },
+  {
+    "email": "vika@example.com",
+    "hash": "scrypt$16384$8$5$DthxbWeeK4XPBjCLqA/9Gg==$2JGUo2vi208+o/yYyfiRDVwP4bUYLeRQznc1Yqb2gjQ="
+  },
+  {
+    "email": "gleb@example.com",
+    "hash": "scrypt$16384$8$5$ptkvLsYwz350CBbRfk+USQ==$nDsyiHRyz68VPPIYUHc+UDmxtpJnzZJr1+gmaiXx2Vg="
+  },
+  {
+    "email": "elena@example.com",
+    "hash": "scrypt$16384$8$5$9S4nqJRkmNUvuitXSy+65A==$vNLOj3KAEsmGZoWcA83LabK0wAlnLEHKUUl3GzM7rqI="
+  },
+  {
+    "email": "dima@example.com",
+    "hash": "scrypt$16384$8$5$uFrW+fyfKJ7HaGEWLgfy/w==$jwijpnV+A+0DluYO3VwwyzHsoJfo6HWV0jbYFpYg+TY="
+  }
+]

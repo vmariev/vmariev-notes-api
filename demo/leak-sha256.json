@@ -1,0 +1,26 @@
+[
+  {
+    "email": "anna@example.com",
+    "hash": "daaad6e5604e8e17bd9f108d91e26afe6281dac8fda0091040a7a6d7bd9b43b5"
+  },
+  {
+    "email": "boris@example.com",
+    "hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+  },
+  {
+    "email": "vika@example.com",
+    "hash": "0b14d501a594442a01c6859541bcb3e8164d183d32937b851835442f69d5c94e"
+  },
+  {
+    "email": "gleb@example.com",
+    "hash": "e4ad93ca07acb8d908a3aa41e920ea4f4ef4f26e7f86cf8291c5db289780a5ae"
+  },
+  {
+    "email": "elena@example.com",
+    "hash": "daaad6e5604e8e17bd9f108d91e26afe6281dac8fda0091040a7a6d7bd9b43b5"
+  },
+  {
+    "email": "dima@example.com",
+    "hash": "54c0586ab1186c3a02c67495993772195637bc23aec8bdd06aaa7c992d6bba18"
+  }
+]

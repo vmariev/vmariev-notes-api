@@ -1,21 +1,29 @@
 # notes-api
 
-Демо-проект серии «Авторизация в API на Node.js». Чистый Node 22+, без фреймворков и зависимостей: `npm install` не нужен.
+Демо-проект серии «Авторизация в API на Node.js». Чистый Node 22.15+, без фреймворков и зависимостей: `npm install` не нужен.
 
-Выпуск 1 — API-ключи и Basic Auth.
+Выпуск 2 — пароли: регистрация и вход. Что добавилось к [выпуску 1](https://github.com/vmariev/vmariev-notes-api/tree/ep01-api-keys):
+
+- `POST /register` и `POST /login` — пользователи с email и паролем;
+- пароль хранится как scrypt с солью и перцем: в базе строка `scrypt$N$r$p$соль$хеш`, перец — в `.env`;
+- пользователи и API-ключи — в базе SQLite, встроенной в Node (`node:sqlite`), один файл `data/notes.db`;
+- неверный пароль и несуществующий email получают один и тот же ответ 401 за одно и то же время;
+- не больше 5 попыток входа за 15 минут, дальше — 429;
+- ключ можно отозвать командой, перезапуск сервера не нужен.
 
 - [Что нужно](#что-нужно)
 - [1. Установить Node.js и Git](#1-установить-nodejs-и-git): Windows, macOS, Linux
 - [2. Скачать проект](#2-скачать-проект)
 - [3. Настроить и запустить](#3-настроить-и-запустить)
 - [4. Отправить запросы](#4-отправить-запросы)
+- [Демо из выпуска](#демо-из-выпуска)
 - [Писать код вместе с выпуском](#писать-код-вместе-с-выпуском)
 - [Если что-то не работает](#если-что-то-не-работает)
 - [Что где лежит](#что-где-лежит)
 
 ## Что нужно
 
-- **Node.js 22 или новее.** Сервер читает `.env` флагом `--env-file`, а он появился только в Node 20.6.
+- **Node.js 22.15 или новее.** С этой версии встроенная база `node:sqlite` открывает файл по пути-`URL`. Сервер читает `.env` флагом `--env-file`, а он появился только в Node 20.6.
 - **Git** — чтобы скачать код и переключаться между ветками выпусков. Без Git можно скачать ZIP, но тогда каждую ветку придётся качать отдельно.
 - **Редактор.** В выпуске — VS Code с расширением [REST Client](https://marketplace.visualstudio.com/items?itemName=humao.rest-client): с ним запросы из `requests.http` отправляются одним кликом. Без него запросы можно слать из терминала — команды ниже.
 
@@ -28,7 +36,7 @@ node -v
 git --version
 ```
 
-`node -v` должен показать `v22.…` или больше.
+`node -v` должен показать `v22.15.…` или больше.
 
 ### Windows
 
@@ -97,17 +105,26 @@ fnm install 22
 Команда одна на всех системах (в Windows — в PowerShell или Git Bash):
 
 ```
-git clone --branch ep01-api-keys https://github.com/vmariev/vmariev-notes-api.git notes-api
+git clone --branch ep02-passwords https://github.com/vmariev/vmariev-notes-api.git notes-api
 cd notes-api
 ```
 
-Ветка `ep01-api-keys` — готовый код выпуска 1. Без Git: открой [ветку `ep01-api-keys` на GitHub](https://github.com/vmariev/vmariev-notes-api/tree/ep01-api-keys), нажми **Code → Download ZIP** и распакуй архив.
+Ветка `ep02-passwords` — готовый код выпуска 2. Без Git: открой [ветку `ep02-passwords` на GitHub](https://github.com/vmariev/vmariev-notes-api/tree/ep02-passwords), нажми **Code → Download ZIP** и распакуй архив.
+
+**Уже скачал выпуск 1?** Тогда в его папке:
+
+```
+git fetch
+git switch ep02-passwords
+```
+
+Старый `.env` останется, но в нём нет перца: добавь его (шаг 3, пункт 1). Ключи выпуска 1 лежали в `data/keys.json`, а теперь живут в базе — выдай их заново (шаг 3, пункт 2).
 
 ## 3. Настроить и запустить
 
 Все команды выполняются в папке `notes-api`.
 
-**1) Логин и пароль админки.** Скопируй пример настроек в `.env`:
+**1) Логин и пароль админки, перец для паролей.** Скопируй пример настроек в `.env`:
 
 | Где | Команда |
 |---|---|
@@ -115,7 +132,15 @@ cd notes-api
 | Windows, PowerShell | `Copy-Item .env.example .env` |
 | Windows, cmd | `copy .env.example .env` |
 
-Открой `.env` и замени пароль на свой. В git файл `.env` не попадёт: он записан в `.gitignore`.
+Открой `.env` и замени пароль админки на свой. В git файл `.env` не попадёт: он записан в `.gitignore`.
+
+Перец — секретный ключ, который сервер подмешивает к хешам паролей. В базе его нет: если утечёт одна база, подбирать пароли бесполезно. Создай свой командой (она одинаковая на всех системах) и вставь результат после `PASSWORD_PEPPER=`:
+
+```
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
+```
+
+Получится строка из 44 символов, она кончается на `=`. Без перца сервер не запустится. Перец не теряй и не меняй: с другим ключом не войдёт ни один пользователь.
 
 **2) Ключи.** Выдай два ключа: один только на чтение, другой с правом записи. Команды одинаковые на всех системах:
 
@@ -124,7 +149,15 @@ npm run key -- reader notes:read
 npm run key -- writer notes:read notes:write
 ```
 
-Каждая команда печатает ключ вида `nt_…`. **Сохрани его сразу**: второй раз скрипт его не покажет, ведь в `data/keys.json` лежит только SHA-256 ключа.
+Каждая команда печатает ключ вида `nt_…`. **Сохрани его сразу**: второй раз скрипт его не покажет, ведь в базе лежит только SHA-256 ключа. Файл базы `data/notes.db` появится сам при первой команде; в git он не попадёт.
+
+Отозвать ключ — по имени:
+
+```
+npm run revoke -- writer
+```
+
+Сервер ищет ключ в базе на каждом запросе: выданный ключ работает сразу, отозванный перестаёт работать сразу, перезапускать сервер не нужно.
 
 **3) Сервер:**
 
@@ -134,22 +167,28 @@ npm run dev
 
 В терминале появится `Notes API: http://localhost:3000`. `npm run dev` перезапускает сервер при каждом сохранении файла, `npm start` запускает без перезапусков. Остановить сервер — `Ctrl+C`.
 
-Ключи сервер читает из `data/keys.json` только при старте. Выдал или удалил ключ — перезапусти сервер: `Ctrl+C`, потом снова `npm run dev`.
+На Node 22 при старте будет предупреждение `ExperimentalWarning: SQLite is an experimental feature and might change at any time` — это нормально, всё работает.
 
 ## 4. Отправить запросы
 
 | Запрос | Что нужно |
 |---|---|
 | `GET /health` | ничего |
+| `POST /register` | тело `{ "email": "…", "password": "…" }`, пароль от 15 до 128 символов |
+| `POST /login` | тело `{ "email": "…", "password": "…" }` |
 | `GET /notes` | `X-API-Key` с правом `notes:read` |
 | `POST /notes` | `X-API-Key` с правом `notes:write`, тело `{ "text": "…" }` |
 | `GET /admin/stats` | Basic Auth: логин и пароль из `.env` |
+
+Ответы регистрации: 201 — пользователь создан, 400 — нет `@` в email или пароль не той длины, 409 — email уже занят (без учёта регистра и пробелов по краям). Ответы входа: 200 — вошёл, 401 — неверный email или пароль (один ответ на оба случая), 429 — пять неудачных попыток за 15 минут; сколько ждать, сервер пишет в заголовке `Retry-After`.
 
 Сервер должен работать в другом окне терминала.
 
 ### VS Code + REST Client — любая система
 
-Открой `requests.http`, вставь ключи из шага 3 в `@readerKey` и `@writerKey` и нажимай **Send Request** над запросами по очереди. В заголовке каждого запроса написано, какой ответ должен прийти: 200, 401, 403 или 201. В последнем запросе замени пароль на свой из `.env`.
+Открой `requests.http`, вставь ключи из шага 3 в `@readerKey` и `@writerKey` и нажимай **Send Request** над запросами по очереди. В заголовке каждого запроса написано, какой ответ должен прийти. В запросе к админке замени пароль на свой из `.env`.
+
+Регистрацию и вход проверяй сверху вниз: короткий пароль → 400, регистрация → 201, вход → 200, неверный пароль → 401. Отправь неверный пароль шесть раз подряд — шестой ответ будет 429.
 
 ### macOS, Linux, Git Bash — curl
 
@@ -172,9 +211,29 @@ curl -i -u admin:твой_пароль http://localhost:3000/admin/stats        
 
 `-u логин:пароль` — это Basic Auth: curl сам склеит логин с паролем и закодирует их в base64.
 
+Регистрация и вход:
+
+```bash
+API=http://localhost:3000
+JSON="Content-Type: application/json"
+
+curl -i -X POST $API/register -H "$JSON" \
+  -d '{"email":"boris@example.com","password":"qwerty123"}'                          # 400: короче 15 символов
+curl -i -X POST $API/register -H "$JSON" \
+  -d '{"email":"boris@example.com","password":"lamp-quietly-chews-green-elephant"}'  # 201
+curl -i -X POST $API/register -H "$JSON" \
+  -d '{"email":"Boris@Example.com","password":"lamp-quietly-chews-green-elephant"}'  # 409: email занят
+curl -i -X POST $API/login -H "$JSON" \
+  -d '{"email":"boris@example.com","password":"lamp-quietly-chews-green-elephant"}'  # 200
+curl -i -X POST $API/login -H "$JSON" \
+  -d '{"email":"boris@example.com","password":"qwerty123"}'                          # 401
+curl -i -X POST $API/login -H "$JSON" \
+  -d '{"email":"ghost@example.com","password":"qwerty123"}'                          # тот же 401
+```
+
 ### Windows — PowerShell
 
-В Windows PowerShell 5.1, который встроен в систему, `curl` — это другая команда. Поэтому здесь используется встроенный `Invoke-RestMethod`. Ответы 401 и 403 он показывает как ошибку с кодом: это и есть ответ сервера.
+В Windows PowerShell 5.1, который встроен в систему, `curl` — это другая команда. Поэтому здесь используется встроенный `Invoke-RestMethod`. Ответы 400, 401, 403 и 409 он показывает как ошибку с кодом: это и есть ответ сервера.
 
 ```powershell
 $reader = 'nt_ключ_reader'
@@ -194,25 +253,61 @@ $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('admin:тво�
 Invoke-RestMethod "$api/admin/stats" -Headers @{ Authorization = "Basic $basic" }   # notes = число заметок
 ```
 
+Регистрация и вход:
+
+```powershell
+$api = 'http://localhost:3000'
+$good = '{"email":"boris@example.com","password":"lamp-quietly-chews-green-elephant"}'
+$bad = '{"email":"boris@example.com","password":"qwerty123"}'
+
+Invoke-RestMethod "$api/register" -Method Post -ContentType 'application/json' -Body $bad    # ошибка (400) Bad Request
+Invoke-RestMethod "$api/register" -Method Post -ContentType 'application/json' -Body $good   # email = boris@example.com
+Invoke-RestMethod "$api/register" -Method Post -ContentType 'application/json' -Body $good   # ошибка (409) Conflict
+Invoke-RestMethod "$api/login" -Method Post -ContentType 'application/json' -Body $good      # id и email
+Invoke-RestMethod "$api/login" -Method Post -ContentType 'application/json' -Body $bad       # ошибка (401) Unauthorized
+```
+
 Чтобы увидеть ответ целиком, с заголовками и текстом ошибки, вызови curl с явным `.exe` — он есть в Windows 10 и 11:
 
 ```powershell
 curl.exe -i http://localhost:3000/notes
 ```
 
-## Писать код вместе с выпуском
+## Демо из выпуска
 
-В выпуске код пишется по шагам, начиная с ветки `ep01-start` — API заметок без защиты:
+Сервер для них не нужен, `.env` тоже.
 
 ```
-git switch ep01-start
+node demo/crack.js sha256
+```
+
+Подбор паролей по словарю из 98 частых паролей. Утекла база, где пароли хранятся как SHA-256: соли нет, поэтому каждое слово хешируется один раз и сверяется сразу со всеми. Пять паролей из шести находятся за миллисекунды.
+
+```
+node demo/crack.js scrypt
+```
+
+Та же утечка, но пароли в scrypt с солью. Скрипт пробует ровно секунду и успевает несколько попыток: каждое слово для каждого пользователя считается заново.
+
+```
+node demo/race.js
+```
+
+Две регистрации одновременно, пользователи — в JSON-файле: в файле остаётся один пользователь из двух, а иногда ломается и сам файл. Поэтому в выпуске пользователи живут в базе.
+
+## Писать код вместе с выпуском
+
+Выпуск 2 начинается с готового кода выпуска 1 — ветки `ep01-api-keys`:
+
+```
+git switch ep01-api-keys
 npm run dev
 ```
 
-Готовый результат — ветка `ep01-api-keys`. Посмотреть всё, что выпуск добавил к стартовой точке:
+Готовый результат — ветка `ep02-passwords`. Посмотреть всё, что выпуск добавил к выпуску 1:
 
 ```
-git diff ep01-start ep01-api-keys
+git diff ep01-api-keys ep02-passwords
 ```
 
 ## Если что-то не работает
@@ -220,13 +315,20 @@ git diff ep01-start ep01-api-keys
 | Что видишь | Что сделать |
 |---|---|
 | `node` или `git`: `is not recognized`, «не распознано как имя командлета», «не является внутренней или внешней командой», `command not found` | Закрой и заново открой терминал (и VS Code) после установки. Не помогло — переустанови и проверь, что установщик добавил программу в `PATH` |
-| `node: bad option: --env-file=.env` | Node старше 20.6 — поставь 22 или новее (шаг 1) |
+| `node: bad option: --env-file=.env` | Node старше 20.6 — поставь 22.15 или новее (шаг 1) |
+| Ошибка про `node:sqlite` при старте или при `npm run key` | Node старше 22.15 — обнови его (шаг 1) |
+| `ExperimentalWarning: SQLite is an experimental feature` | Это не ошибка: на Node 22 SQLite ещё помечена экспериментальной. Сервер работает |
 | `.env: not found` | Нет файла `.env` — шаг 3, пункт 1 |
+| `Error: В .env нет PASSWORD_PEPPER из 32 байт` при старте | Перец не задан или короче 32 байт — создай его (шаг 3, пункт 1) и перезапусти сервер |
 | `TypeError [ERR_INVALID_ARG_TYPE] … Received undefined` при старте | В `.env` нет строки `ADMIN_USER=…` или `ADMIN_PASS=…` |
 | Windows: `npm.ps1 cannot be loaded because running scripts is disabled on this system` («выполнение сценариев отключено в этой системе») | Разреши локальные скрипты для своего пользователя: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. Или вызывай `npm.cmd` вместо `npm` |
 | `Error: listen EADDRINUSE: address already in use :::3000` | Порт 3000 занят — скорее всего, сервер уже запущен в другом окне: останови его `Ctrl+C`. Или поменяй порт в `src/config.js` (и в адресах в `requests.http`) |
-| `401 Invalid API key` для только что выданного ключа | Сервер читает ключи при старте — перезапусти его |
+| `401 Invalid API key` для ключа из выпуска 1 | Ключи теперь в базе, а не в `data/keys.json` — выдай их заново: `npm run key` |
+| `409 Email already registered` | Этот email уже зарегистрирован — войди с ним или возьми другой |
+| `429 Too many attempts` при входе | Пять неудачных попыток за 15 минут. Подожди столько секунд, сколько в заголовке `Retry-After`, или перезапусти сервер: счётчик попыток живёт в памяти |
+| `401` при входе с верным паролем после смены перца | С другим перцем старые пароли не проверить. Верни прежний перец в `.env` или удали `data/notes.db` и зарегистрируйся заново (ключи тоже придётся выдать заново) |
 | `401` на админке с верным паролем | Пароль сервер читает из `.env` при старте — после правки `.env` перезапусти его |
+| Заметки пропали после перезапуска | Так и задумано: заметки живут в памяти, после перезапуска остаётся одна — «Купить молоко». Пользователи и ключи хранятся в базе и не пропадают |
 
 ## Что где лежит
 
@@ -235,11 +337,15 @@ src/
   server.js        сервер: путь → метод → проверка доступа → обработчик
   routes.js        таблица маршрутов: кто может вызвать и что сделать
   config.js        порт
-  handlers/        обработчики: health, notes, admin
-  auth/            проверки: API-ключ (apiKey.js), Basic Auth (basic.js), хеш ключа (hash.js)
+  db.js            база SQLite: таблицы users и api_keys
+  handlers/        обработчики: health, notes, users (регистрация и вход), admin
+  auth/            проверки: API-ключ (apiKey.js), Basic Auth (basic.js), хеш ключа (hash.js),
+                   хеш пароля (password.js), перец (pepper.js), лимит попыток входа (attempts.js)
   send.js          ответ в JSON и отказ 401/403
 scripts/create-key.js   выдать ключ: npm run key
-data/keys.json          хеши ключей, имена и права
+scripts/revoke-key.js   отозвать ключ: npm run revoke
+demo/                   демо из выпуска: подбор паролей по утечке, гонка при регистрации
+data/notes.db           база: пользователи и хеши ключей; создаётся сама, в git не попадает
 requests.http           запросы для REST Client
 .env.example            пример настроек: скопируй в .env
 ```

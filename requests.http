@@ -32,3 +32,33 @@ GET http://localhost:3000/admin/stats
 ### Админка с логином → 200
 GET http://localhost:3000/admin/stats
 Authorization: Basic admin:change-me-to-a-long-random-password
+
+### Регистрация: короткий пароль → 400
+POST http://localhost:3000/register
+Content-Type: application/json
+
+{ "email": "anna@example.com", "password": "qwerty123" }
+
+### Регистрация → 201 (повторно тот же email → 409)
+POST http://localhost:3000/register
+Content-Type: application/json
+
+{ "email": "anna@example.com", "password": "лампа-тихо-жуёт-зелёный-слон" }
+
+### Вход с верным паролем → 200
+POST http://localhost:3000/login
+Content-Type: application/json
+
+{ "email": "anna@example.com", "password": "лампа-тихо-жуёт-зелёный-слон" }
+
+### Неверный пароль → 401 (после пяти попыток → 429)
+POST http://localhost:3000/login
+Content-Type: application/json
+
+{ "email": "anna@example.com", "password": "qwerty123" }
+
+### Несуществующий email → тот же 401
+POST http://localhost:3000/login
+Content-Type: application/json
+
+{ "email": "ghost@example.com", "password": "qwerty123" }
